@@ -1,0 +1,2 @@
+# Optional local Embedding. Normal BM25 + chat operation needs no pip packages.
+sentence-transformers>=3.4,<6

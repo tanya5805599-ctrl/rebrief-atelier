@@ -1,0 +1,1 @@
+export function validVideoDraft(d){return d&&typeof d==='object'&&!Array.isArray(d)&&['objective','storyboard','sound','referenceId'].every(k=>typeof d[k]==='string'&&d[k].length<=(k==='storyboard'?4000:k==='referenceId'?128:1200))&&['16:9','9:16'].includes(d.aspect)&&[4,6,8].includes(d.seconds);}

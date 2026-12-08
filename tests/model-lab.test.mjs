@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {foregroundOutline,emptyScene,validateScene,sceneSnapshot,localCommand} from '../public/model-core.js';
+import {createSeed,validateState} from '../public/studio.js';
+import {Shape,Vector2,ExtrudeGeometry,LatheGeometry} from 'three';
+function pixels(w=60,h=80){const a=new Uint8ClampedArray(w*h*4);a.fill(255);for(let y=10;y<70;y++)for(let x=20;x<40;x++){const i=(y*w+x)*4;a[i]=30;a[i+1]=95;a[i+2]=80;}return a;}
+test('photo segmentation extracts the largest foreground, yielding valid extruded and revolved geometry',()=>{const a=pixels();for(let y=3;y<7;y++)for(let x=3;x<7;x++){const i=(y*60+x)*4;a[i]=a[i+1]=a[i+2]=0;}const out=foregroundOutline(a,60,80,40);assert.equal(out.bounds.minX,20);assert.equal(out.bounds.minY,10);assert.ok(out.outline.length>=4);const g=new ExtrudeGeometry(new Shape(out.outline.map(p=>new Vector2(...p))),{depth:.2,bevelEnabled:false});const lathe=new LatheGeometry(out.profile.map(p=>new Vector2(...p)),32);assert.ok(g.attributes.position.count>20);assert.ok(lathe.attributes.position.count>50);assert.ok([...g.attributes.position.array].every(Number.isFinite));});
+test('uniform or unseparated photographs return an actionable error instead of a fabricated model',()=>{const a=new Uint8ClampedArray(60*80*4);a.fill(255);assert.throws(()=>foregroundOutline(a,60,80),/没有分离出清晰物体/);});
+test('scene persistence and workspace backup accept valid 3D snapshots and reject malformed geometry',()=>{const s=emptyScene();assert.equal(validateScene(s),true);assert.equal(validateScene(sceneSnapshot(s),false),true);const state=createSeed();state.projects[0].modelLab=s;assert.equal(validateState(state),true);s.objects[0].scale[0]=Infinity;assert.equal(validateState(state),false);s.objects[0].scale[0]=1;s.objects[0].points=[[0,NaN]];assert.equal(validateScene(s),false);});
+test('local commands are bounded editing operations with no arbitrary script evaluation',()=>{assert.deepEqual(localCommand('添加一把木椅'),{action:'add',kind:'chair',material:'oak'});assert.deepEqual(localCommand('旋转45度'),{action:'rotate',degrees:45});assert.throws(()=>localCommand('execute evil code'),/可试试/);});
+// Python Meshy adapter contracts are verified in test_python.py.
